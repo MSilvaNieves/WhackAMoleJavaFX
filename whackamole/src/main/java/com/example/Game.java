@@ -9,6 +9,7 @@ public class Game {
     private final int maxMisses = 3;
     private int timeRemaining;
     private boolean running;
+    private boolean paused;
     private final Board board;
     private final Player player;
 
@@ -29,6 +30,7 @@ public class Game {
         this.missCount = 0;
         this.timeRemaining = 60;
         this.running = false;
+        this.paused = false;
     }
 
     /**
@@ -39,15 +41,16 @@ public class Game {
         missCount = 0;
         timeRemaining = 60;
         running = true;
+        paused = false;
         board.resetBoard();
     }
 
     /**
-     * Decreases the remaining time by one second while the game is running.
+     * Decreases the remaining time by one second while the game is running and unpaused.
      * Ends the game when the timer reaches zero.
      */
     public void countDownTimer() {
-        if (!running) {
+        if (!running || paused) {
             return;
         }
         timeRemaining--;
@@ -62,7 +65,7 @@ public class Game {
      * Ends the game after the maximum number of misses is reached.
      */
     public void recordMiss() {
-        if (!running) {
+        if (!running || paused) {
             return;
         }
         missCount++;
@@ -78,7 +81,7 @@ public class Game {
      * @return {@code true} if a visible, unexpired mole was hit
      */
     public boolean checkHit(int spotIndex) {
-        if (!running) {
+        if (!running || paused) {
             return false;
         }
         try {
@@ -98,6 +101,15 @@ public class Game {
     }
 
     /**
+     * Pauses the game if it is currently running.
+     */
+    public void pauseGame() {
+        if (running) {
+            paused = true;
+        }
+    }
+
+    /**
      * Stops the game and hides all moles on its board.
      */
     public void endGame() {
@@ -105,6 +117,7 @@ public class Game {
             player.setHighScore(score);
         }
         running = false;
+        paused = false;
         board.resetBoard();
     }
 
@@ -142,6 +155,15 @@ public class Game {
      */
     public boolean isRunning() {
         return running;
+    }
+
+    /**
+     * Indicates whether the game is currently paused.
+     *
+     * @return {@code true} if the game is paused
+     */
+    public boolean isPaused() {
+        return paused;
     }
 
     /**

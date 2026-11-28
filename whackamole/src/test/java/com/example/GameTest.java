@@ -87,6 +87,19 @@ class GameTest {
     }
 
     @Test
+    void pausesGameWithoutAdvancingTimer() {
+        Game game = new Game(new Board(1), new Player("Test"));
+        game.startGame();
+        int timeRemaining = game.getTimeRemaining();
+
+        game.pauseGame();
+
+        assertTrue(game.isPaused());
+        game.countDownTimer();
+        assertEquals(timeRemaining, game.getTimeRemaining());
+    }
+
+    @Test
     void endGameKeepsHighScoreAndHidesMoles() {
         Player player = new Player("Test");
         Game game = new Game(new Board(1), player);

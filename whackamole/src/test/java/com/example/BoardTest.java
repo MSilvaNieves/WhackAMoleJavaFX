@@ -34,6 +34,13 @@ class BoardTest {
     }
 
     @Test
+    void createsBoardWithSizeForSelectedDifficulty() {
+        assertEquals(3, new Board(Difficulty.EASY).getSize());
+        assertEquals(4, new Board(Difficulty.MEDIUM).getSize());
+        assertEquals(5, new Board(Difficulty.HARD).getSize());
+    }
+
+    @Test
     void selectsValidSpotsAndAvoidsRepeatingWhenPossible() {
         Board board = new Board(3);
         int first = board.chooseNextSpot();

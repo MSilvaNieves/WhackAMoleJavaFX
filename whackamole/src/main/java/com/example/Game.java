@@ -9,6 +9,7 @@ public class Game {
     private final int maxMisses = 3;
     private int timeRemaining;
     private boolean running;
+    private int consecutiveHits;
     private final Board board;
     private final Player player;
 
@@ -29,6 +30,7 @@ public class Game {
         this.missCount = 0;
         this.timeRemaining = 60;
         this.running = false;
+        this.consecutiveHits = 0;
     }
 
     /**
@@ -39,6 +41,7 @@ public class Game {
         missCount = 0;
         timeRemaining = 60;
         running = true;
+        consecutiveHits = 0;
         board.resetBoard();
     }
 
@@ -65,6 +68,7 @@ public class Game {
         if (!running) {
             return;
         }
+        consecutiveHits = 0;
         missCount++;
         if (missCount >= maxMisses) {
             endGame();
@@ -72,7 +76,8 @@ public class Game {
     }
 
     /**
-     * Attempts to hit the mole at a board spot.
+     * Attempts to hit the mole at a board spot, awarding points based on the
+     * consecutive-hit streak. A miss resets the streak multiplier.
      *
      * @param spotIndex zero-based board spot index
      * @return {@code true} if a visible, unexpired mole was hit
@@ -84,7 +89,9 @@ public class Game {
         try {
             Mole mole = board.getMole(spotIndex);
             if (mole.hit()) {
-                score++;
+                int multiplier = consecutiveHits >= 60 ? 3 : consecutiveHits >= 20 ? 2 : 1;
+                score += multiplier;
+                consecutiveHits++;
                 if (score > player.getHighScore()) {
                     player.setHighScore(score);
                 }
@@ -105,6 +112,7 @@ public class Game {
             player.setHighScore(score);
         }
         running = false;
+        consecutiveHits = 0;
         board.resetBoard();
     }
 

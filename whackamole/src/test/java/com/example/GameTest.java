@@ -87,6 +87,34 @@ class GameTest {
     }
 
     @Test
+    void increasesPointMultiplierWithHitStreakAndResetsAfterMiss() {
+        Game game = new Game(new Board(1), new Player("Test"));
+        game.startGame();
+
+        for (int hit = 0; hit < 20; hit++) {
+            hitMole(game);
+        }
+        assertEquals(20, game.getScore());
+
+        hitMole(game);
+        assertEquals(22, game.getScore());
+
+        for (int hit = 21; hit < 60; hit++) {
+            hitMole(game);
+        }
+        assertEquals(100, game.getScore());
+
+        hitMole(game);
+        assertEquals(103, game.getScore());
+        hitMole(game);
+        assertEquals(106, game.getScore());
+
+        game.recordMiss();
+        hitMole(game);
+        assertEquals(107, game.getScore());
+    }
+
+    @Test
     void endGameKeepsHighScoreAndHidesMoles() {
         Player player = new Player("Test");
         Game game = new Game(new Board(1), player);
@@ -98,5 +126,10 @@ class GameTest {
         assertFalse(game.isRunning());
         assertEquals(1, player.getHighScore());
         assertFalse(game.getBoard().getMole(0).isVisible());
+    }
+
+    private static void hitMole(Game game) {
+        game.getBoard().getMole(0).appear(60_000);
+        assertTrue(game.checkHit(0));
     }
 }

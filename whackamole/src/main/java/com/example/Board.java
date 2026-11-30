@@ -15,6 +15,16 @@ public class Board {
     private final Random random;
 
     /**
+     * Creates a board using the size associated with the selected difficulty.
+     *
+     * @param difficulty difficulty that determines the board size
+     * @throws IllegalArgumentException if {@code difficulty} is {@code null}
+     */
+    public Board(Difficulty difficulty) {
+        this(sizeForDifficulty(difficulty));
+    }
+
+    /**
      * Creates a {@code size} by {@code size} board and initializes its moles.
      *
      * @param size number of rows and columns; must be positive
@@ -30,6 +40,13 @@ public class Board {
         this.maxActiveMoles = 3;
         this.random = new Random();
         setupBoard();
+    }
+
+    private static int sizeForDifficulty(Difficulty difficulty) {
+        if (difficulty == null) {
+            throw new IllegalArgumentException("difficulty is required");
+        }
+        return difficulty.getBoardSize();
     }
 
     /**

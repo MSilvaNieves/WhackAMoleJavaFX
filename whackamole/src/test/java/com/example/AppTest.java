@@ -5,7 +5,6 @@ import javafx.event.EventHandler;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.GridPane;
@@ -46,7 +45,6 @@ class AppTest {
 
     @Test
     @Order(1)
-    @SuppressWarnings("unchecked")
     void buildsAndOperatesTheGameInterface() throws Exception {
         runOnFxThread(() -> {
             App app = new App();
@@ -61,35 +59,18 @@ class AppTest {
             Label score = (Label) info.getChildren().get(0);
             Label timer = (Label) info.getChildren().get(1);
             Label misses = (Label) info.getChildren().get(2);
-            ComboBox<Difficulty> difficulty = (ComboBox<Difficulty>) controls.getChildren().get(1);
-            Button start = (Button) controls.getChildren().get(2);
+            Button start = (Button) controls.getChildren().get(0);
 
             assertEquals("Whack-a-Mole", stage.getTitle());
             assertEquals(9, grid.getChildren().size());
-            assertEquals(Difficulty.EASY, difficulty.getValue());
-            assertEquals("Easy", difficulty.getValue().toString());
-            assertEquals(List.of(Difficulty.EASY, Difficulty.MEDIUM, Difficulty.HARD),
-                    difficulty.getItems());
             assertEquals("Score: 0", score.getText());
             assertEquals("Time: 60", timer.getText());
             assertEquals("Misses: 0", misses.getText());
 
-            difficulty.setValue(Difficulty.MEDIUM);
-            assertEquals(16, grid.getChildren().size());
-            Game game = (Game) readField(app, "game");
-            assertEquals(4, game.getBoard().getSize());
-
-            difficulty.setValue(Difficulty.HARD);
-            assertEquals(25, grid.getChildren().size());
-            game = (Game) readField(app, "game");
-            assertEquals(5, game.getBoard().getSize());
-
-            difficulty.setValue(Difficulty.EASY);
-            assertEquals(9, grid.getChildren().size());
-
+            @SuppressWarnings("unchecked")
             List<Node> cells = (List<Node>) (List<?>) grid.getChildren();
             start.fire();
-            game = (Game) readField(app, "game");
+            Game game = (Game) readField(app, "game");
             ((javafx.animation.Timeline) readField(app, "timeline")).stop();
             assertTrue(game.isRunning());
             assertEquals("Time: 60", timer.getText());

@@ -22,13 +22,4 @@ public enum Difficulty {
     public int getBoardSize() {
         return boardSize;
     }
-
-    @Override
-    public String toString() {
-        return switch (this) {
-            case EASY -> "Easy";
-            case MEDIUM -> "Medium";
-            case HARD -> "Hard";
-        };
-    }
 }

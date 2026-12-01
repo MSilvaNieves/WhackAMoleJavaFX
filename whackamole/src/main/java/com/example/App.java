@@ -5,6 +5,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -29,6 +30,8 @@ public class App extends Application {
     private Label timerLabel;
     private Label missLabel;
     private Timeline timeline;
+    private ComboBox<Difficulty> difficultySelector;
+    private GridPane boardGrid;
 
     /**
      * Creates and displays the game window.
@@ -38,7 +41,7 @@ public class App extends Application {
     @Override
     public void start(Stage stage) {
         Player player = new Player("Player");
-        Board board = new Board(3);
+        Board board = new Board(Difficulty.EASY);
         game = new Game(board, player);
 
         scoreLabel = new Label("Score: 0");
@@ -50,7 +53,7 @@ public class App extends Application {
         root.setAlignment(Pos.CENTER);
         root.getChildren().addAll(buildInfoPanel(), buildBoardGrid(), buildControls());
 
-        Scene scene = new Scene(root, 420, 520);
+        Scene scene = new Scene(root, 420, 560);
         stage.setTitle("Whack-a-Mole");
         stage.setScene(scene);
         stage.show();
@@ -62,22 +65,28 @@ public class App extends Application {
      * @return the board grid
      */
     private GridPane buildBoardGrid() {
-        GridPane grid = new GridPane();
-        grid.setHgap(8);
-        grid.setVgap(8);
-        grid.setAlignment(Pos.CENTER);
+        boardGrid = new GridPane();
+        boardGrid.setHgap(8);
+        boardGrid.setVgap(8);
+        boardGrid.setAlignment(Pos.CENTER);
+        populateBoardGrid();
+        return boardGrid;
+    }
 
+    private void populateBoardGrid() {
+        boardGrid.getChildren().clear();
+        cells.clear();
         Board board = game.getBoard();
+        double cellSize = Math.min(105, 350.0 / board.getSize());
         for (int index = 0; index < board.getSize() * board.getSize(); index++) {
             StackPane cell = new StackPane();
-            cell.setPrefSize(105, 105);
+            cell.setPrefSize(cellSize, cellSize);
             cell.setStyle("-fx-background-color: #a4c3a2; -fx-border-color: #4b6b47;");
             int spotIndex = index;
             cell.setOnMouseClicked(event -> onCellClicked(spotIndex));
             cells.add(cell);
-            grid.add(cell, index % board.getSize(), index / board.getSize());
+            boardGrid.add(cell, index % board.getSize(), index / board.getSize());
         }
-        return grid;
     }
 
     /**
@@ -97,11 +106,25 @@ public class App extends Application {
      * @return the controls panel
      */
     private HBox buildControls() {
+        difficultySelector = new ComboBox<>();
+        difficultySelector.getItems().setAll(Difficulty.values());
+        difficultySelector.setValue(Difficulty.EASY);
+        difficultySelector.setOnAction(event -> changeDifficulty());
+
         Button startButton = new Button("Start");
         startButton.setOnAction(event -> startGameTimeline());
-        HBox controls = new HBox(10, startButton);
+        HBox controls = new HBox(10, new Label("Difficulty:"), difficultySelector, startButton);
         controls.setAlignment(Pos.CENTER);
         return controls;
+    }
+
+    private void changeDifficulty() {
+        if (timeline != null) {
+            timeline.stop();
+        }
+        game = new Game(new Board(difficultySelector.getValue()), game.getPlayer());
+        populateBoardGrid();
+        updateDisplay();
     }
 
     /**

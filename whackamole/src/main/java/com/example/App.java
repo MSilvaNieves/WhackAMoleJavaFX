@@ -1,20 +1,29 @@
 package com.example;
 
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
+import javafx.scene.Cursor;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
+import javafx.scene.shape.Ellipse;
+import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
-import javafx.animation.Animation;
-import javafx.animation.KeyFrame;
-import javafx.animation.Timeline;
 import javafx.util.Duration;
+import javafx.util.StringConverter;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,12 +32,24 @@ import java.util.List;
  * JavaFX user interface for playing Whack-a-Mole.
  */
 public class App extends Application {
+    private static final String BACKGROUND_COLOR = "#873400";
+    private static final String GRASS_COLOR = "#00864d";
+    private static final String BASE_COLOR = "#df4d00";
+    private static final String RIM_COLOR = "#98420a";
+    private static final String HOLE_COLOR = "#3b1700";
+
+    private final Player player = new Player("Player");
+    private final List<Pane> moleVisuals = new ArrayList<>();
+    private final GridPane boardGrid = new GridPane();
     private Game game;
-    private final List<StackPane> cells = new ArrayList<>();
     private Label scoreLabel;
     private Label timerLabel;
     private Label missLabel;
+    private Label statusLabel;
+    private Button pauseButton;
+    private ComboBox<Difficulty> difficultyPicker;
     private Timeline timeline;
+    private boolean paused;
 
     /**
      * Creates and displays the game window.
@@ -37,71 +58,193 @@ public class App extends Application {
      */
     @Override
     public void start(Stage stage) {
-        Player player = new Player("Player");
-        Board board = new Board(3);
-        game = new Game(board, player);
+        game = new Game(new Board(Difficulty.EASY), player);
 
-        scoreLabel = new Label("Score: 0");
-        timerLabel = new Label("Time: 60");
-        missLabel = new Label("Misses: 0");
+        scoreLabel = createStatLabel("Score: 0");
+        timerLabel = createStatLabel("Time: 60");
+        missLabel = createStatLabel("Misses: 0");
+        statusLabel = new Label("Choose a difficulty and press Start");
+        statusLabel.setStyle("-fx-text-fill: #ffe2b8; -fx-font-size: 14px;");
 
-        VBox root = new VBox(10);
-        root.setPadding(new Insets(15));
+        VBox root = new VBox(16);
+        root.setPadding(new Insets(20));
         root.setAlignment(Pos.CENTER);
+        root.setStyle("-fx-background-color: " + BACKGROUND_COLOR + ";");
         root.getChildren().addAll(buildInfoPanel(), buildBoardGrid(), buildControls());
 
-        Scene scene = new Scene(root, 420, 520);
+        Scene scene = new Scene(root, 640, 760);
         stage.setTitle("Whack-a-Mole");
+        stage.setMinWidth(560);
+        stage.setMinHeight(650);
         stage.setScene(scene);
         stage.show();
     }
 
-    /**
-     * Builds the grid of clickable board cells.
-     *
-     * @return the board grid
-     */
-    private GridPane buildBoardGrid() {
-        GridPane grid = new GridPane();
-        grid.setHgap(8);
-        grid.setVgap(8);
-        grid.setAlignment(Pos.CENTER);
-
-        Board board = game.getBoard();
-        for (int index = 0; index < board.getSize() * board.getSize(); index++) {
-            StackPane cell = new StackPane();
-            cell.setPrefSize(105, 105);
-            cell.setStyle("-fx-background-color: #a4c3a2; -fx-border-color: #4b6b47;");
-            int spotIndex = index;
-            cell.setOnMouseClicked(event -> onCellClicked(spotIndex));
-            cells.add(cell);
-            grid.add(cell, index % board.getSize(), index / board.getSize());
-        }
-        return grid;
+    private Label createStatLabel(String text) {
+        Label label = new Label(text);
+        label.setStyle("-fx-text-fill: #fff3da; -fx-font-size: 18px; -fx-font-weight: bold;");
+        return label;
     }
 
     /**
-     * Builds the score, timer, and miss-count display.
+     * Builds the score, timer, and miss-count display above the game board.
      *
      * @return the information panel
      */
     private VBox buildInfoPanel() {
-        VBox panel = new VBox(5, scoreLabel, timerLabel, missLabel);
+        VBox panel = new VBox(5, scoreLabel, timerLabel, missLabel, statusLabel);
         panel.setAlignment(Pos.CENTER);
         return panel;
     }
 
     /**
-     * Builds the controls used to start a game.
+     * Builds the grid of clickable, layered holes.
+     *
+     * @return the board grid
+     */
+    private GridPane buildBoardGrid() {
+        boardGrid.getChildren().clear();
+        moleVisuals.clear();
+        boardGrid.setHgap(9);
+        boardGrid.setVgap(9);
+        boardGrid.setAlignment(Pos.CENTER);
+
+        int size = game.getBoard().getSize();
+        double cellSize = Math.min(142, 480.0 / size);
+        for (int index = 0; index < size * size; index++) {
+            StackPane cell = createHole(cellSize);
+            int spotIndex = index;
+            cell.setOnMouseClicked(event -> onCellClicked(spotIndex));
+            boardGrid.add(cell, index % size, index / size);
+        }
+        return boardGrid;
+    }
+
+    private StackPane createHole(double cellSize) {
+        StackPane cell = new StackPane();
+        cell.setPrefSize(cellSize, cellSize);
+        cell.setMinSize(cellSize, cellSize);
+        cell.setMaxSize(cellSize, cellSize);
+        cell.setCursor(Cursor.HAND);
+
+        Rectangle orangeBase = new Rectangle(cellSize * 0.96, cellSize * 0.96);
+        orangeBase.setArcWidth(cellSize * 0.28);
+        orangeBase.setArcHeight(cellSize * 0.28);
+        orangeBase.setFill(Color.web(BASE_COLOR));
+        orangeBase.setTranslateY(cellSize * 0.055);
+
+        StackPane grass = new StackPane();
+        grass.setPrefSize(cellSize * 0.94, cellSize * 0.88);
+        grass.setMaxSize(cellSize * 0.94, cellSize * 0.88);
+        grass.setMinSize(cellSize * 0.94, cellSize * 0.88);
+        grass.setStyle("-fx-background-color: " + GRASS_COLOR
+                + "; -fx-background-radius: " + cellSize * 0.19 + "px;");
+        grass.setTranslateY(-cellSize * 0.035);
+
+        Circle rim = new Circle(cellSize * 0.405, Color.web(RIM_COLOR));
+        Circle hole = new Circle(cellSize * 0.345, Color.web(HOLE_COLOR));
+        StackPane pit = new StackPane(rim, hole);
+        grass.getChildren().add(pit);
+
+        Pane mole = createMoleVisual(cellSize);
+        mole.setVisible(false);
+        mole.setMouseTransparent(true);
+        mole.setTranslateY(-cellSize * 0.04);
+        moleVisuals.add(mole);
+
+        cell.getChildren().addAll(orangeBase, grass, mole);
+        return cell;
+    }
+
+    private Pane createMoleVisual(double cellSize) {
+        Pane face = new Pane();
+        face.setPrefSize(cellSize * 0.72, cellSize * 0.72);
+        face.setMaxSize(cellSize * 0.72, cellSize * 0.72);
+        face.setMinSize(cellSize * 0.72, cellSize * 0.72);
+        double center = cellSize * 0.36;
+
+        Circle leftEar = new Circle(center - cellSize * 0.16, center - cellSize * 0.13,
+                cellSize * 0.105, Color.web("#9c5e3a"));
+        Circle rightEar = new Circle(center + cellSize * 0.16, center - cellSize * 0.13,
+                cellSize * 0.105, Color.web("#9c5e3a"));
+        Circle head = new Circle(center, center + cellSize * 0.025,
+                cellSize * 0.255, Color.web("#bf8152"));
+        Circle leftEye = new Circle(center - cellSize * 0.085, center + cellSize * 0.005,
+                cellSize * 0.025, Color.web("#21130d"));
+        Circle rightEye = new Circle(center + cellSize * 0.085, center + cellSize * 0.005,
+                cellSize * 0.025, Color.web("#21130d"));
+        Ellipse muzzle = new Ellipse(center, center + cellSize * 0.105,
+                cellSize * 0.085, cellSize * 0.06);
+        muzzle.setFill(Color.web("#e1b58d"));
+        Circle nose = new Circle(center, center + cellSize * 0.08,
+                cellSize * 0.025, Color.web("#572a20"));
+
+        face.getChildren().addAll(leftEar, rightEar, head, leftEye, rightEye, muzzle, nose);
+        return face;
+    }
+
+    /**
+     * Builds the start/pause controls and difficulty selector.
      *
      * @return the controls panel
      */
     private HBox buildControls() {
         Button startButton = new Button("Start");
+        startButton.setStyle(buttonStyle("#f07818"));
         startButton.setOnAction(event -> startGameTimeline());
-        HBox controls = new HBox(10, startButton);
+
+        pauseButton = new Button("Pause");
+        pauseButton.setStyle(buttonStyle("#b75a1d"));
+        pauseButton.setDisable(true);
+        pauseButton.setOnAction(event -> togglePause());
+
+        difficultyPicker = new ComboBox<>();
+        difficultyPicker.getItems().setAll(Difficulty.values());
+        difficultyPicker.setValue(Difficulty.EASY);
+        difficultyPicker.setPrefWidth(125);
+        difficultyPicker.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Difficulty difficulty) {
+                if (difficulty == null) {
+                    return "";
+                }
+                String name = difficulty.name().toLowerCase();
+                return Character.toUpperCase(name.charAt(0)) + name.substring(1);
+            }
+
+            @Override
+            public Difficulty fromString(String value) {
+                return null;
+            }
+        });
+        difficultyPicker.setButtonCell(new ListCell<>() {
+            @Override
+            protected void updateItem(Difficulty difficulty, boolean empty) {
+                super.updateItem(difficulty, empty);
+                setText(empty || difficulty == null ? "" : difficultyPicker.getConverter().toString(difficulty));
+            }
+        });
+        difficultyPicker.setOnAction(event -> changeDifficulty());
+
+        HBox controls = new HBox(10, startButton, pauseButton, difficultyPicker);
         controls.setAlignment(Pos.CENTER);
         return controls;
+    }
+
+    private String buttonStyle(String color) {
+        return "-fx-background-color: " + color
+                + "; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold;"
+                + " -fx-background-radius: 8px; -fx-padding: 9px 18px;";
+    }
+
+    private void changeDifficulty() {
+        if (game.isRunning()) {
+            return;
+        }
+        game = new Game(new Board(difficultyPicker.getValue()), player);
+        buildBoardGrid();
+        updateDisplay();
+        statusLabel.setText("Choose a difficulty and press Start");
     }
 
     /**
@@ -112,42 +255,76 @@ public class App extends Application {
             timeline.stop();
         }
         game.startGame();
+        paused = false;
+        pauseButton.setDisable(false);
+        pauseButton.setText("Pause");
+        difficultyPicker.setDisable(true);
+        statusLabel.setText("Go!");
         updateDisplay();
+        refreshMoleVisuals();
 
         timeline = new Timeline(
+                new KeyFrame(Duration.millis(650), event -> showNextMole()),
                 new KeyFrame(Duration.seconds(1), event -> {
                     game.countDownTimer();
-                    showNextMole();
                     updateDisplay();
-                }),
-                new KeyFrame(Duration.millis(500), event -> showNextMole())
+                    if (!game.isRunning()) {
+                        stopGameTimeline();
+                    }
+                })
         );
         timeline.setCycleCount(Animation.INDEFINITE);
         timeline.play();
+    }
+
+    private void togglePause() {
+        if (!game.isRunning() || timeline == null) {
+            return;
+        }
+        if (paused) {
+            paused = false;
+            game.getBoard().resetBoard();
+            refreshMoleVisuals();
+            statusLabel.setText("Go!");
+            pauseButton.setText("Pause");
+            timeline.play();
+            showNextMole();
+        } else {
+            paused = true;
+            timeline.pause();
+            game.getBoard().resetBoard();
+            refreshMoleVisuals();
+            statusLabel.setText("Paused");
+            pauseButton.setText("Resume");
+        }
     }
 
     /**
      * Selects a board spot and displays its mole when the game is running.
      */
     private void showNextMole() {
-        if (!game.isRunning()) {
-            if (timeline != null) {
-                timeline.stop();
-            }
+        if (!game.isRunning() || paused) {
             return;
         }
-        for (int index = 0; index < game.getBoard().getSize() * game.getBoard().getSize(); index++) {
-            Mole mole = game.getBoard().getMole(index);
-            if (!mole.isVisible()) {
-                cells.get(index).setStyle("-fx-background-color: #a4c3a2; -fx-border-color: #4b6b47;");
-            }
-        }
-
+        refreshMoleVisuals();
         int spot = game.getBoard().chooseNextSpot();
         if (spot >= 0) {
-            Mole mole = game.getBoard().getMole(spot);
-            mole.appear(1500);
-            cells.get(spot).setStyle("-fx-background-color: #7a4b32; -fx-border-color: #4b2d1f;");
+            game.getBoard().getMole(spot).appear(moleDurationForDifficulty());
+            moleVisuals.get(spot).setVisible(true);
+        }
+    }
+
+    private long moleDurationForDifficulty() {
+        return switch (difficultyPicker.getValue()) {
+            case EASY -> 1250;
+            case MEDIUM -> 950;
+            case HARD -> 700;
+        };
+    }
+
+    private void refreshMoleVisuals() {
+        for (int index = 0; index < moleVisuals.size(); index++) {
+            moleVisuals.get(index).setVisible(game.getBoard().getMole(index).isVisible());
         }
     }
 
@@ -166,17 +343,31 @@ public class App extends Application {
      * @param index zero-based board spot index
      */
     private void onCellClicked(int index) {
-        if (!game.isRunning()) {
+        if (!game.isRunning() || paused) {
             return;
         }
-        Mole mole = game.getBoard().getMole(index);
-        if (mole.isVisible()) {
-            game.checkHit(index);
-            cells.get(index).setStyle("-fx-background-color: #a4c3a2; -fx-border-color: #4b6b47;");
-        } else {
-            game.recordMiss();
-        }
+        game.checkHit(index);
+        refreshMoleVisuals();
         updateDisplay();
+        if (!game.isRunning()) {
+            stopGameTimeline();
+        }
+    }
+
+    private void stopGameTimeline() {
+        if (timeline != null) {
+            timeline.stop();
+        }
+        paused = false;
+        pauseButton.setDisable(true);
+        pauseButton.setText("Pause");
+        difficultyPicker.setDisable(false);
+        refreshMoleVisuals();
+        if (game.getTimeRemaining() == 0) {
+            statusLabel.setText("Time's up!");
+        } else if (game.getMissCount() >= game.getMaxMisses()) {
+            statusLabel.setText("Too many misses!");
+        }
     }
 
     /**

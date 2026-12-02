@@ -6,8 +6,8 @@ import javafx.animation.Timeline;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.Scene;
 import javafx.scene.Cursor;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -27,6 +27,8 @@ import javafx.util.StringConverter;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.prefs.BackingStoreException;
+import java.util.prefs.Preferences;
 
 /**
  * JavaFX user interface for playing Whack-a-Mole.
@@ -45,11 +47,15 @@ public class App extends Application {
     private Label scoreLabel;
     private Label timerLabel;
     private Label missLabel;
+    private Label highScoreLabel;
     private Label statusLabel;
+    private Label persistenceStatusLabel;
     private Button pauseButton;
     private ComboBox<Difficulty> difficultyPicker;
     private Timeline timeline;
     private boolean paused;
+    private Preferences preferences;
+    private int persistedHighScore;
 
     /**
      * Creates and displays the game window.
@@ -58,13 +64,21 @@ public class App extends Application {
      */
     @Override
     public void start(Stage stage) {
+        statusLabel = new Label("Choose a difficulty and press Start");
+        statusLabel.setStyle("-fx-text-fill: #ffe2b8; -fx-font-size: 14px;");
+        persistenceStatusLabel = new Label();
+        persistenceStatusLabel.setStyle("-fx-text-fill: #ffb199; -fx-font-size: 12px;");
+        persistenceStatusLabel.setWrapText(true);
+        persistenceStatusLabel.setMaxWidth(480);
+        persistenceStatusLabel.setManaged(false);
+        persistenceStatusLabel.setVisible(false);
+        loadHighScore();
         game = new Game(new Board(Difficulty.EASY), player);
 
         scoreLabel = createStatLabel("Score: 0");
         timerLabel = createStatLabel("Time: 60");
         missLabel = createStatLabel("Misses: 0");
-        statusLabel = new Label("Choose a difficulty and press Start");
-        statusLabel.setStyle("-fx-text-fill: #ffe2b8; -fx-font-size: 14px;");
+        highScoreLabel = createStatLabel("Best: " + player.getHighScore());
 
         VBox root = new VBox(16);
         root.setPadding(new Insets(20));
@@ -76,6 +90,7 @@ public class App extends Application {
         stage.setTitle("Whack-a-Mole");
         stage.setMinWidth(560);
         stage.setMinHeight(650);
+        stage.setOnCloseRequest(event -> saveHighScoreIfNeeded());
         stage.setScene(scene);
         stage.show();
     }
@@ -92,9 +107,48 @@ public class App extends Application {
      * @return the information panel
      */
     private VBox buildInfoPanel() {
-        VBox panel = new VBox(5, scoreLabel, timerLabel, missLabel, statusLabel);
+        VBox panel = new VBox(5, scoreLabel, timerLabel, missLabel, highScoreLabel,
+                statusLabel, persistenceStatusLabel);
         panel.setAlignment(Pos.CENTER);
         return panel;
+    }
+
+    private void loadHighScore() {
+        try {
+            preferences = Preferences.userNodeForPackage(App.class);
+            persistedHighScore = preferences.getInt("highScore", 0);
+            if (persistedHighScore < 0) {
+                showPersistenceError("The saved high score is invalid; using 0.");
+                persistedHighScore = 0;
+            } else {
+                player.setHighScore(persistedHighScore);
+            }
+        } catch (IllegalStateException | SecurityException exception) {
+            showPersistenceError("Unable to load the saved high score: " + exception.getMessage());
+        }
+    }
+
+    private void saveHighScoreIfNeeded() {
+        int highScore = player.getHighScore();
+        if (preferences == null || highScore <= persistedHighScore) {
+            return;
+        }
+        try {
+            preferences.putInt("highScore", highScore);
+            preferences.flush();
+            persistedHighScore = highScore;
+            persistenceStatusLabel.setText("");
+            persistenceStatusLabel.setVisible(false);
+            persistenceStatusLabel.setManaged(false);
+        } catch (BackingStoreException | IllegalStateException | SecurityException exception) {
+            showPersistenceError("Unable to save the high score: " + exception.getMessage());
+        }
+    }
+
+    private void showPersistenceError(String message) {
+        persistenceStatusLabel.setText(message);
+        persistenceStatusLabel.setVisible(true);
+        persistenceStatusLabel.setManaged(true);
     }
 
     /**
@@ -254,6 +308,7 @@ public class App extends Application {
         if (timeline != null) {
             timeline.stop();
         }
+        saveHighScoreIfNeeded();
         game.startGame();
         paused = false;
         pauseButton.setDisable(false);
@@ -335,6 +390,7 @@ public class App extends Application {
         scoreLabel.setText("Score: " + game.getScore());
         timerLabel.setText("Time: " + game.getTimeRemaining());
         missLabel.setText("Misses: " + game.getMissCount());
+        highScoreLabel.setText("Best: " + player.getHighScore());
     }
 
     /**
@@ -358,6 +414,7 @@ public class App extends Application {
         if (timeline != null) {
             timeline.stop();
         }
+        saveHighScoreIfNeeded();
         paused = false;
         pauseButton.setDisable(true);
         pauseButton.setText("Pause");

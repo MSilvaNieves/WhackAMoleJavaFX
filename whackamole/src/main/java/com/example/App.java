@@ -95,6 +95,12 @@ public class App extends Application {
         stage.show();
     }
 
+    /**
+     * Creates a label styled for displaying a game statistic.
+     *
+     * @param text initial label text
+     * @return the styled statistic label
+     */
     private Label createStatLabel(String text) {
         Label label = new Label(text);
         label.setStyle("-fx-text-fill: #fff3da; -fx-font-size: 18px; -fx-font-weight: bold;");
@@ -113,6 +119,9 @@ public class App extends Application {
         return panel;
     }
 
+    /**
+     * Loads the saved high score from user preferences and reports any errors.
+     */
     private void loadHighScore() {
         try {
             preferences = Preferences.userNodeForPackage(App.class);
@@ -128,6 +137,9 @@ public class App extends Application {
         }
     }
 
+    /**
+     * Saves the player's high score if it exceeds the last saved value.
+     */
     private void saveHighScoreIfNeeded() {
         int highScore = player.getHighScore();
         if (preferences == null || highScore <= persistedHighScore) {
@@ -145,6 +157,11 @@ public class App extends Application {
         }
     }
 
+    /**
+     * Displays a message explaining a high-score persistence error.
+     *
+     * @param message error message to display
+     */
     private void showPersistenceError(String message) {
         persistenceStatusLabel.setText(message);
         persistenceStatusLabel.setVisible(true);
@@ -174,6 +191,12 @@ public class App extends Application {
         return boardGrid;
     }
 
+    /**
+     * Creates one board cell with its hole and hidden mole visual.
+     *
+     * @param cellSize width and height of the cell
+     * @return the layered board cell
+     */
     private StackPane createHole(double cellSize) {
         StackPane cell = new StackPane();
         cell.setPrefSize(cellSize, cellSize);
@@ -210,6 +233,12 @@ public class App extends Application {
         return cell;
     }
 
+    /**
+     * Creates the JavaFX shapes used to draw a mole.
+     *
+     * @param cellSize size of the board cell containing the mole
+     * @return the pane containing the mole shapes
+     */
     private Pane createMoleVisual(double cellSize) {
         Pane face = new Pane();
         face.setPrefSize(cellSize * 0.72, cellSize * 0.72);
@@ -257,6 +286,12 @@ public class App extends Application {
         difficultyPicker.setValue(Difficulty.EASY);
         difficultyPicker.setPrefWidth(125);
         difficultyPicker.setConverter(new StringConverter<>() {
+            /**
+             * Converts a difficulty to its display name.
+             *
+             * @param difficulty difficulty to display
+             * @return capitalized difficulty name, or an empty string for {@code null}
+             */
             @Override
             public String toString(Difficulty difficulty) {
                 if (difficulty == null) {
@@ -266,12 +301,24 @@ public class App extends Application {
                 return Character.toUpperCase(name.charAt(0)) + name.substring(1);
             }
 
+            /**
+             * Does not convert displayed text back to a difficulty.
+             *
+             * @param value displayed text
+             * @return always {@code null}
+             */
             @Override
             public Difficulty fromString(String value) {
                 return null;
             }
         });
         difficultyPicker.setButtonCell(new ListCell<>() {
+            /**
+             * Updates the button cell to show the selected difficulty.
+             *
+             * @param difficulty difficulty represented by this cell
+             * @param empty whether this cell has no item
+             */
             @Override
             protected void updateItem(Difficulty difficulty, boolean empty) {
                 super.updateItem(difficulty, empty);
@@ -285,12 +332,21 @@ public class App extends Application {
         return controls;
     }
 
+    /**
+     * Creates the CSS style used by a game control button.
+     *
+     * @param color button background color
+     * @return CSS declarations for the button
+     */
     private String buttonStyle(String color) {
         return "-fx-background-color: " + color
                 + "; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold;"
                 + " -fx-background-radius: 8px; -fx-padding: 9px 18px;";
     }
 
+    /**
+     * Recreates the game board for the selected difficulty when the game is stopped.
+     */
     private void changeDifficulty() {
         if (game.isRunning()) {
             return;
@@ -332,6 +388,9 @@ public class App extends Application {
         timeline.play();
     }
 
+    /**
+     * Pauses the running game or resumes a paused game.
+     */
     private void togglePause() {
         if (!game.isRunning() || timeline == null) {
             return;
@@ -369,6 +428,11 @@ public class App extends Application {
         }
     }
 
+    /**
+     * Returns how long a mole remains visible for the selected difficulty.
+     *
+     * @return mole visibility duration in milliseconds
+     */
     private long moleDurationForDifficulty() {
         return switch (difficultyPicker.getValue()) {
             case EASY -> 1250;
@@ -377,6 +441,9 @@ public class App extends Application {
         };
     }
 
+    /**
+     * Synchronizes each mole graphic's visibility with the board state.
+     */
     private void refreshMoleVisuals() {
         for (int index = 0; index < moleVisuals.size(); index++) {
             moleVisuals.get(index).setVisible(game.getBoard().getMole(index).isVisible());
@@ -410,6 +477,9 @@ public class App extends Application {
         }
     }
 
+    /**
+     * Stops game updates, saves the high score, and restores the controls.
+     */
     private void stopGameTimeline() {
         if (timeline != null) {
             timeline.stop();

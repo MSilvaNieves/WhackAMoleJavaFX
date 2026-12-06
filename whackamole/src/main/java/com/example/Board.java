@@ -42,6 +42,13 @@ public class Board {
         setupBoard();
     }
 
+    /**
+     * Returns the board dimension for a difficulty.
+     *
+     * @param difficulty difficulty to look up
+     * @return number of rows and columns for the difficulty
+     * @throws IllegalArgumentException if {@code difficulty} is {@code null}
+     */
     private static int sizeForDifficulty(Difficulty difficulty) {
         if (difficulty == null) {
             throw new IllegalArgumentException("difficulty is required");

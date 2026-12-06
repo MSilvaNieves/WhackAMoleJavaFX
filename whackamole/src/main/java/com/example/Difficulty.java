@@ -10,6 +10,11 @@ public enum Difficulty {
 
     private final int boardSize;
 
+    /**
+     * Creates a difficulty with the specified square board dimension.
+     *
+     * @param boardSize number of rows and columns
+     */
     Difficulty(int boardSize) {
         this.boardSize = boardSize;
     }

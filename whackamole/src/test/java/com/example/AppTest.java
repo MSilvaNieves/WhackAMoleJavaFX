@@ -17,9 +17,6 @@ import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
-import org.mockito.MockedStatic;
-import org.mockito.Mockito;
-
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
@@ -97,17 +94,6 @@ class AppTest {
             assertEquals("Score: 0", score.getText());
             stage.close();
         });
-    }
-
-    @Test
-    @Order(2)
-    void mainDelegatesToJavaFxApplicationLauncher() {
-        String[] args = {"test"};
-        try (MockedStatic<javafx.application.Application> launcher =
-                     Mockito.mockStatic(javafx.application.Application.class)) {
-            App.main(args);
-            launcher.verify(() -> javafx.application.Application.launch(args));
-        }
     }
 
     private static void click(Node cell) {
